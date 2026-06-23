@@ -525,12 +525,15 @@ def build_model(cfg: TrainingConfig) -> tuple[nn.Module, nn.Module]:
 # ===========================================================================
 # Training & Evaluation
 # ===========================================================================
-@torch.no_grad()
 def extract_cls_token(backbone: nn.Module, images: torch.Tensor) -> torch.Tensor:
     """Forward the backbone and return the [CLS] token embedding.
 
     DINOv3ViTModel outputs a BaseModelOutput with .last_hidden_state of shape
     [B, 1+N_reg+N_patches, D].  The first token is always [CLS].
+
+    NOTE: no @torch.no_grad() here — the caller is responsible for
+    wrapping in torch.no_grad() when gradients are not needed (validation/inference).
+    Training calls must keep gradients for LoRA.
     """
     out = backbone(pixel_values=images)
     return out.last_hidden_state[:, 0, :]          # [CLS] token
